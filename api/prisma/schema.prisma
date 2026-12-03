@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  LEARNER
+  LIBRARIAN
+  ADMIN
+}
+
+enum ReadingStatus {
+  WANT_TO_READ
+  CURRENTLY_READING
+  COMPLETED
+}
+
+enum ChallengeStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
+model User {
+  id           String                @id @default(cuid())
+  name         String
+  email        String                @unique
+  passwordHash String
+  role         UserRole              @default(LEARNER)
+  readingItems ReadingListItem[]
+  participations ChallengeParticipant[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+}
+
+model Book {
+  id          String            @id @default(cuid())
+  title       String
+  author      String
+  description String?
+  coverUrl    String?
+  isbn        String?           @unique
+  readingItems ReadingListItem[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model ReadingListItem {
+  id          String        @id @default(cuid())
+  userId      String
+  bookId      String
+  status      ReadingStatus @default(WANT_TO_READ)
+  progress    Int           @default(0)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book        Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([userId, bookId])
+}
+
+model ReadingChallenge {
+  id          String                @id @default(cuid())
+  title       String
+  description String?
+  goal        Int
+  startsAt    DateTime
+  endsAt      DateTime
+  status      ChallengeStatus       @default(UPCOMING)
+  participants ChallengeParticipant[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+}
+
+model ChallengeParticipant {
+  id          String           @id @default(cuid())
+  userId      String
+  challengeId String
+  progress    Int              @default(0)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   ReadingChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([userId, challengeId])
+}
